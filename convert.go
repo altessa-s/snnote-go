@@ -66,6 +66,14 @@ func (c *converter) bitmap(v C.sn_bitmap) Bitmap {
 	return out
 }
 
+func (c *converter) optionalBitmap(v *C.sn_bitmap) *Bitmap {
+	if v == nil || !c.charge(1, unsafe.Sizeof(Bitmap{})) {
+		return nil
+	}
+	value := c.bitmap(*v)
+	return &value
+}
+
 func (c *converter) ink(v C.sn_ink) Ink {
 	out := Ink{}
 	out.Gray = uint8(v.gray)
@@ -95,10 +103,7 @@ func (c *converter) layerInfo(v C.sn_layer_info) LayerInfo {
 func (c *converter) layer(v C.sn_layer) Layer {
 	out := Layer{}
 	out.Name = LayerName(v.name)
-	if v.bitmap != nil && c.charge(1, unsafe.Sizeof(Bitmap{})) {
-		value := c.bitmap(*v.bitmap)
-		out.Bitmap = &value
-	}
+	out.Bitmap = c.optionalBitmap(v.bitmap)
 	if v.info != nil && c.charge(1, unsafe.Sizeof(LayerInfo{})) {
 		value := c.layerInfo(*v.info)
 		out.Info = &value
@@ -125,6 +130,22 @@ func (c *converter) contour(v C.sn_contour) Contour {
 				return out
 			}
 			out.Points[i] = c.point(x)
+		}
+	}
+	return out
+}
+
+func (c *converter) attributes(values *C.sn_string, count C.size_t, field string) []string {
+	n := c.allocationLength(unsafe.Pointer(values), count, "attribute_count", unsafe.Sizeof(""))
+	if n == 0 {
+		return nil
+	}
+
+	out := make([]string, n)
+	for i, v := range unsafe.Slice(values, n) {
+		out[i] = c.requiredString(v, field)
+		if c.err != nil {
+			break
 		}
 	}
 	return out
@@ -179,15 +200,7 @@ func (c *converter) stroke(v C.sn_stroke) Stroke {
 		}
 	}
 	out.Bounds = c.rect(v.bounds)
-	if n := c.allocationLength(unsafe.Pointer(v.attributes), v.attribute_count, "attribute_count", unsafe.Sizeof(out.Attributes[0])); n > 0 {
-		out.Attributes = make([]string, n)
-		for i, x := range unsafe.Slice(v.attributes, n) {
-			if c.err != nil {
-				return out
-			}
-			out.Attributes[i] = c.requiredString(x, "Stroke.Attributes")
-		}
-	}
+	out.Attributes = c.attributes(v.attributes, v.attribute_count, "Stroke.Attributes")
 	return out
 }
 
@@ -202,15 +215,7 @@ func (c *converter) textBox(v C.sn_text_box) TextBox {
 		value := float64(v.font_size)
 		out.FontSize = &value
 	}
-	if n := c.allocationLength(unsafe.Pointer(v.attributes), v.attribute_count, "attribute_count", unsafe.Sizeof(out.Attributes[0])); n > 0 {
-		out.Attributes = make([]string, n)
-		for i, x := range unsafe.Slice(v.attributes, n) {
-			if c.err != nil {
-				return out
-			}
-			out.Attributes[i] = c.requiredString(x, "TextBox.Attributes")
-		}
-	}
+	out.Attributes = c.attributes(v.attributes, v.attribute_count, "TextBox.Attributes")
 	return out
 }
 
@@ -338,10 +343,7 @@ func (c *converter) title(v C.sn_title) Title {
 	out.Style = TitleStyle(v.style)
 	out.Rect = c.rect(v.rect)
 	out.OriginalRect = c.rect(v.original_rect)
-	if v.bitmap != nil && c.charge(1, unsafe.Sizeof(Bitmap{})) {
-		value := c.bitmap(*v.bitmap)
-		out.Bitmap = &value
-	}
+	out.Bitmap = c.optionalBitmap(v.bitmap)
 	out.Metadata = c.metadata(v.metadata)
 	return out
 }
@@ -373,10 +375,7 @@ func (c *converter) link(v C.sn_link) Link {
 	out.Timestamp = c.string(v.timestamp)
 	out.Text = c.string(v.text)
 	out.URL = c.string(v.url)
-	if v.bitmap != nil && c.charge(1, unsafe.Sizeof(Bitmap{})) {
-		value := c.bitmap(*v.bitmap)
-		out.Bitmap = &value
-	}
+	out.Bitmap = c.optionalBitmap(v.bitmap)
 	out.Metadata = c.metadata(v.metadata)
 	return out
 }
@@ -483,10 +482,7 @@ func (c *converter) notebook(v C.sn_notebook) Notebook {
 			out.Templates[i] = c.template(x)
 		}
 	}
-	if v.cover != nil && c.charge(1, unsafe.Sizeof(Bitmap{})) {
-		value := c.bitmap(*v.cover)
-		out.Cover = &value
-	}
+	out.Cover = c.optionalBitmap(v.cover)
 	out.CoverType = int64(v.cover_type)
 	out.Header = c.metadata(v.header)
 	out.Footer = c.metadata(v.footer)
