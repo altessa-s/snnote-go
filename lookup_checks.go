@@ -9,9 +9,20 @@ package snnote
 /*
 #cgo CFLAGS: -DSNNOTE_GO_TEST
 #include <stdlib.h>
+#include <fenv.h>
 int sngo_log_installs(void);
 
 #include "snnote/snnote.h"
+// Keep the host rounding mode on the same C thread for the entire parse.
+static int sngo_downward_parse(const uint8_t *data, size_t size, sn_notebook **out, sn_error *err) {
+ fenv_t saved;
+ if (feholdexcept(&saved) != 0) return -1;
+ int status = -1;
+ if (fesetround(FE_DOWNWARD) == 0)
+   status = (int)sn_parse_notebook(data, size, out, err);
+ if (fesetenv(&saved) != 0) return -1;
+ return status;
+}
 static ptrdiff_t sngo_drawn_index(const sn_page *p, size_t i) {
  return p->drawn_strokes[i] - p->strokes;
 }
@@ -195,3 +206,21 @@ func conversionBoundaryChecks() error {
 }
 
 func logInstallCount() int32 { return int32(C.sngo_log_installs()) }
+
+// countDownwardAreas checks numeric geometry when the native host rounds down.
+func countDownwardAreas(data []byte) (int, error) {
+	var raw *C.sn_notebook
+	var cerr C.sn_error
+	status := C.sngo_downward_parse(bytesPointer(data), C.size_t(len(data)), &raw, &cerr)
+	defer C.sn_notebook_free(raw)
+	if status < 0 {
+		return 0, errors.New("could not set or restore the floating-point environment")
+	}
+	if err := errorOf(C.sn_status(status), &cerr); err != nil {
+		return 0, err
+	}
+	if raw.page_count != 1 {
+		return 0, fmt.Errorf("expected one page, got %d", raw.page_count)
+	}
+	return int(raw.pages.disabled_area_count), nil
+}

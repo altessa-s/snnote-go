@@ -12,7 +12,7 @@ package snnote
 import "C"
 
 // Version is the vendored library release declared by its public header.
-const Version = "1.0.0"
+const Version = "1.0.1"
 
 const (
 	// ParseBudgetFloor is the library limit for parse budget floor.

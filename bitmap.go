@@ -13,11 +13,6 @@ static sn_status sngo_codes(sn_encoding encoding, const uint8_t *data, size_t le
  sn_bitmap bitmap = {.encoding = encoding, .bytes = {data, length}};
  return sn_bitmap_codes(&bitmap, width, height, out, size, err);
 }
-static sn_status sngo_raster(sn_encoding encoding, const uint8_t *data, size_t length,
- size_t width, size_t height, const sn_palette *palette, sn_raster **out, sn_error *err) {
- sn_bitmap bitmap = {.encoding = encoding, .bytes = {data, length}};
- return sn_bitmap_raster(&bitmap, width, height, palette, out, err);
-}
 */
 import "C"
 
@@ -51,38 +46,18 @@ func (b Bitmap) Codes(width, height int) ([]byte, error) {
 	return data, c.err
 }
 
-// Raster decodes RATTA_RLE through the supplied palette, copying both pixel planes.
+// Raster decodes RATTA_RLE through the supplied palette.
 func (b Bitmap) Raster(width, height int, palette Palette) (*Raster, error) {
-	if width <= 0 || height <= 0 {
-		return nil, &Error{Status: StatusInvalidArgument, Message: "bitmap dimensions must be positive"}
-	}
-	if b.Encoding < math.MinInt32 || b.Encoding > math.MaxInt32 {
-		return nil, &Error{Status: StatusInvalidArgument, Message: "encoding does not fit C int"}
-	}
-	var cp C.sn_palette
-	for i, ink := range palette.Inks {
-		cp.inks[i] = C.sn_ink{gray: C.uint8_t(ink.Gray), alpha: C.uint8_t(ink.Alpha)}
-	}
-	var out *C.sn_raster
-	var cerr C.sn_error
-	status := C.sngo_raster(C.sn_encoding(b.Encoding), bytesPointer(b.Bytes), C.size_t(len(b.Bytes)), C.size_t(width), C.size_t(height), &cp, &out, &cerr)
-	if err := errorOf(status, &cerr); err != nil {
+	gray, err := b.Codes(width, height)
+	if err != nil {
 		return nil, err
 	}
-	defer C.sn_raster_free(out)
-	// Both decoded planes may reach the existing pixel ceiling.
-	c := converter{budget: 2 * MaxRasterPixels}
-	w, h := c.length(out.width, "width"), c.length(out.height, "height")
-	if c.err != nil {
-		return nil, c.err
+
+	// Codes returns owned storage, so the gray plane can reuse it in place.
+	alpha := make([]byte, len(gray))
+	for i, code := range gray {
+		ink := palette.Inks[code]
+		gray[i], alpha[i] = ink.Gray, ink.Alpha
 	}
-	if h != 0 && w > math.MaxInt/h {
-		return nil, &Error{Status: StatusOutOfMemory, Message: "raster pixel count exceeds Go int"}
-	}
-	pixels := C.size_t(w * h)
-	raster := &Raster{Width: w, Height: h, Gray: c.bytes(C.sn_bytes{data: out.gray, size: pixels}), Alpha: c.bytes(C.sn_bytes{data: out.alpha, size: pixels})}
-	if c.err != nil {
-		return nil, c.err
-	}
-	return raster, nil
+	return &Raster{Width: width, Height: height, Gray: gray, Alpha: alpha}, nil
 }

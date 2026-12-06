@@ -114,14 +114,18 @@ func (c *converter) arrayLength(p unsafe.Pointer, count C.size_t, what string) i
 }
 
 // Lengths preserve embedded NULs and avoid the narrower C int used by GoStringN.
-func (c *converter) string(v C.sn_string) *string {
-	n := c.arrayLength(unsafe.Pointer(v.data), v.length, "string length")
-	if c.err != nil || v.data == nil || !c.charge(n, 1) || !c.charge(1, unsafe.Sizeof("")) {
-		return nil
+func (c *converter) stringValue(v C.sn_string) string {
+	n := c.allocationLength(unsafe.Pointer(v.data), v.length, "string length", 1)
+	if n == 0 {
+		return ""
 	}
-	s := ""
-	if n > 0 {
-		s = string(unsafe.Slice((*byte)(unsafe.Pointer(v.data)), n))
+	return string(unsafe.Slice((*byte)(unsafe.Pointer(v.data)), n))
+}
+
+func (c *converter) string(v C.sn_string) *string {
+	s := c.stringValue(v)
+	if v.data == nil || !c.charge(1, unsafe.Sizeof(s)) {
+		return nil
 	}
 	return &s
 }
@@ -130,10 +134,8 @@ func (c *converter) requiredString(v C.sn_string, field string) string {
 	if v.data == nil && c.requiredNulls != nil {
 		*c.requiredNulls = append(*c.requiredNulls, field)
 	}
-	if s := c.string(v); s != nil {
-		return *s
-	}
-	return ""
+	// The containing struct or slice already accounts for this string header.
+	return c.stringValue(v)
 }
 
 func (c *converter) bytes(v C.sn_bytes) []byte {

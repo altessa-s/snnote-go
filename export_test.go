@@ -19,3 +19,5 @@ var CLookupMatches = cLookupMatches
 var RequiredStringNulls = requiredStringNulls
 
 var ConversionBoundaryChecks = conversionBoundaryChecks
+
+var CountDownwardAreas = countDownwardAreas

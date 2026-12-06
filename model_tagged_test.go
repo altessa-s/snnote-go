@@ -7,6 +7,7 @@
 package snnote_test
 
 import (
+	"fmt"
 	"github.com/altessa-s/snnote-go"
 	"strings"
 	"testing"
@@ -117,5 +118,17 @@ func TestCLookupLargeMetadata(t *testing.T) {
 				t.Fatal("metadata mutation went undetected")
 			}
 		})
+	}
+}
+
+func TestDecimalOverflowWithDownwardRounding(t *testing.T) {
+	for _, number := range []string{"2e308", "-1.7976931348623159e308"} {
+		data := begin()
+		page := len(data)
+		data = block(data, []byte("<DISABLE:1,2,3,4|"+number+",2,3,4>"))
+		count, err := snnote.CountDownwardAreas(finish(data, fmt.Sprintf("<PAGE1:%d>", page)))
+		if err != nil || count != 1 {
+			t.Errorf("coordinate %s: got %d disabled areas, want only the finite one, error=%v", number, count, err)
+		}
 	}
 }
