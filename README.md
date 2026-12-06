@@ -147,7 +147,7 @@ release version; `internal/clib/VERSION` records the upstream tag and full commi
 | `errors.go`, `log.go`, `log_bridge.c` | Status errors and diagnostic bridge |
 | `clib_*.c`, `clib_digest.h` | cgo compilation units and cache invalidation digest |
 | `internal/clib/` | Vendored sources, public headers, license and revision |
-| `scripts/update-clib.sh` | Validated replacement of the vendored tree |
+| `scripts/update-clib.sh` | Validated replacement of the vendored tree, the shared fixtures and their filtered dump hashes (builds upstream `sndump` with `$CC`) |
 | `testdata/` | All 32 fixtures and filtered canonical dump hashes |
 
 ```sh
