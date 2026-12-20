@@ -11,6 +11,7 @@ import "C"
 
 import "unsafe"
 
+// point converts a C point to a Point.
 func (c *converter) point(v C.sn_point) Point {
 	out := Point{}
 	out.X = float64(v.x)
@@ -18,6 +19,7 @@ func (c *converter) point(v C.sn_point) Point {
 	return out
 }
 
+// size converts a C size to a Size.
 func (c *converter) size(v C.sn_size) Size {
 	out := Size{}
 	out.Width = float64(v.width)
@@ -25,6 +27,7 @@ func (c *converter) size(v C.sn_size) Size {
 	return out
 }
 
+// rect converts a C rectangle to a Rect, or nil when it is null or the budget is spent.
 func (c *converter) rect(v C.sn_rect) *Rect {
 	if bool(v.is_null) || !c.charge(1, unsafe.Sizeof(Rect{})) {
 		return nil
@@ -37,6 +40,7 @@ func (c *converter) rect(v C.sn_rect) *Rect {
 	return out
 }
 
+// metadataEntry converts a C metadata entry to a MetadataEntry. Both strings are required.
 func (c *converter) metadataEntry(v C.sn_metadata_entry) MetadataEntry {
 	out := MetadataEntry{}
 	out.Key = c.requiredString(v.key, "MetadataEntry.Key")
@@ -44,6 +48,7 @@ func (c *converter) metadataEntry(v C.sn_metadata_entry) MetadataEntry {
 	return out
 }
 
+// metadata converts a C metadata list to a Metadata value.
 func (c *converter) metadata(v C.sn_metadata) Metadata {
 	out := Metadata{}
 	if n := c.allocationLength(unsafe.Pointer(v.entries), v.count, "count", unsafe.Sizeof(out.Entries[0])); n > 0 {
@@ -58,6 +63,7 @@ func (c *converter) metadata(v C.sn_metadata) Metadata {
 	return out
 }
 
+// bitmap converts a C bitmap to a Bitmap, copying its name and bytes.
 func (c *converter) bitmap(v C.sn_bitmap) Bitmap {
 	out := Bitmap{}
 	out.Encoding = Encoding(v.encoding)
@@ -66,6 +72,8 @@ func (c *converter) bitmap(v C.sn_bitmap) Bitmap {
 	return out
 }
 
+// optionalBitmap converts a C bitmap pointer to a Bitmap pointer, or nil when it is null or the
+// budget is spent.
 func (c *converter) optionalBitmap(v *C.sn_bitmap) *Bitmap {
 	if v == nil || !c.charge(1, unsafe.Sizeof(Bitmap{})) {
 		return nil
@@ -74,6 +82,7 @@ func (c *converter) optionalBitmap(v *C.sn_bitmap) *Bitmap {
 	return &value
 }
 
+// ink converts a C ink to an Ink.
 func (c *converter) ink(v C.sn_ink) Ink {
 	out := Ink{}
 	out.Gray = uint8(v.gray)
@@ -81,6 +90,7 @@ func (c *converter) ink(v C.sn_ink) Ink {
 	return out
 }
 
+// palette converts a C palette to a Palette.
 func (c *converter) palette(v C.sn_palette) Palette {
 	out := Palette{}
 	for i := range out.Inks {
@@ -89,6 +99,7 @@ func (c *converter) palette(v C.sn_palette) Palette {
 	return out
 }
 
+// layerInfo converts the C layer description to a LayerInfo.
 func (c *converter) layerInfo(v C.sn_layer_info) LayerInfo {
 	out := LayerInfo{}
 	out.LayerID = int64(v.layer_id)
@@ -100,6 +111,7 @@ func (c *converter) layerInfo(v C.sn_layer_info) LayerInfo {
 	return out
 }
 
+// layer converts a C layer to a Layer with its bitmap and optional info.
 func (c *converter) layer(v C.sn_layer) Layer {
 	out := Layer{}
 	out.Name = LayerName(v.name)
@@ -114,6 +126,7 @@ func (c *converter) layer(v C.sn_layer) Layer {
 	return out
 }
 
+// strokePoint converts a C stroke point to a StrokePoint.
 func (c *converter) strokePoint(v C.sn_stroke_point) StrokePoint {
 	out := StrokePoint{}
 	out.Position = c.point(v.position)
@@ -121,6 +134,7 @@ func (c *converter) strokePoint(v C.sn_stroke_point) StrokePoint {
 	return out
 }
 
+// contour converts a C contour to a Contour.
 func (c *converter) contour(v C.sn_contour) Contour {
 	out := Contour{}
 	if n := c.allocationLength(unsafe.Pointer(v.points), v.count, "count", unsafe.Sizeof(out.Points[0])); n > 0 {
@@ -135,6 +149,7 @@ func (c *converter) contour(v C.sn_contour) Contour {
 	return out
 }
 
+// attributes converts a C string array to a Go slice of strings, naming field in any error.
 func (c *converter) attributes(values *C.sn_string, count C.size_t, field string) []string {
 	n := c.allocationLength(unsafe.Pointer(values), count, "attribute_count", unsafe.Sizeof(""))
 	if n == 0 {
@@ -151,6 +166,7 @@ func (c *converter) attributes(values *C.sn_string, count C.size_t, field string
 	return out
 }
 
+// stroke converts a C stroke to a Stroke with its points, contours and attributes.
 func (c *converter) stroke(v C.sn_stroke) Stroke {
 	out := Stroke{}
 	out.ID = int32(v.id)
@@ -204,6 +220,7 @@ func (c *converter) stroke(v C.sn_stroke) Stroke {
 	return out
 }
 
+// textBox converts a C text box to a TextBox.
 func (c *converter) textBox(v C.sn_text_box) TextBox {
 	out := TextBox{}
 	out.ID = int32(v.id)
@@ -219,6 +236,7 @@ func (c *converter) textBox(v C.sn_text_box) TextBox {
 	return out
 }
 
+// word converts a C recognized word to a Word.
 func (c *converter) word(v C.sn_word) Word {
 	out := Word{}
 	out.Label = c.requiredString(v.label, "Word.Label")
@@ -226,6 +244,7 @@ func (c *converter) word(v C.sn_word) Word {
 	return out
 }
 
+// element converts a C recognition element to an Element with its words.
 func (c *converter) element(v C.sn_element) Element {
 	out := Element{}
 	out.Kind = c.requiredString(v.kind, "Element.Kind")
@@ -242,6 +261,7 @@ func (c *converter) element(v C.sn_element) Element {
 	return out
 }
 
+// recognition converts a C recognition result to a Recognition.
 func (c *converter) recognition(v C.sn_recognition) Recognition {
 	out := Recognition{}
 	if n := c.allocationLength(unsafe.Pointer(v.elements), v.element_count, "element_count", unsafe.Sizeof(out.Elements[0])); n > 0 {
@@ -257,6 +277,7 @@ func (c *converter) recognition(v C.sn_recognition) Recognition {
 	return out
 }
 
+// page converts a C page to a Page and everything it holds.
 func (c *converter) page(v C.sn_page) Page {
 	out := Page{}
 	out.Number = int64(v.number)
@@ -336,6 +357,7 @@ func (c *converter) page(v C.sn_page) Page {
 	return out
 }
 
+// title converts a C title to a Title.
 func (c *converter) title(v C.sn_title) Title {
 	out := Title{}
 	out.PageNumber = int64(v.page_number)
@@ -348,6 +370,7 @@ func (c *converter) title(v C.sn_title) Title {
 	return out
 }
 
+// keyword converts a C keyword to a Keyword.
 func (c *converter) keyword(v C.sn_keyword) Keyword {
 	out := Keyword{}
 	out.PageNumber = int64(v.page_number)
@@ -358,6 +381,7 @@ func (c *converter) keyword(v C.sn_keyword) Keyword {
 	return out
 }
 
+// link converts a C link to a Link.
 func (c *converter) link(v C.sn_link) Link {
 	out := Link{}
 	out.PageNumber = int64(v.page_number)
@@ -380,6 +404,7 @@ func (c *converter) link(v C.sn_link) Link {
 	return out
 }
 
+// highlight converts a C highlight to a Highlight.
 func (c *converter) highlight(v C.sn_highlight) Highlight {
 	out := Highlight{}
 	out.PageNumber = int64(v.page_number)
@@ -411,6 +436,7 @@ func (c *converter) highlight(v C.sn_highlight) Highlight {
 	return out
 }
 
+// template converts a C template to a Template.
 func (c *converter) template(v C.sn_template) Template {
 	out := Template{}
 	out.Name = c.requiredString(v.name, "Template.Name")
@@ -418,6 +444,7 @@ func (c *converter) template(v C.sn_template) Template {
 	return out
 }
 
+// notebook converts a C notebook to a Notebook and everything it holds.
 func (c *converter) notebook(v C.sn_notebook) Notebook {
 	out := Notebook{}
 	out.Palette = c.palette(v.palette)

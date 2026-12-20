@@ -95,6 +95,8 @@ static int64_t sngo_LogError(void) { return SN_LOG_ERROR; }
 */
 import "C"
 
+// cConstants returns the C library version and, for every exported Go status and log constant, the Go value paired with
+// the value of the matching C macro.
 func cConstants() (string, map[string][2]int64) {
 	return C.GoString(C.sngo_version()), map[string][2]int64{
 		"StatusOK":                  {int64(StatusOK), int64(C.sngo_StatusOK())},

@@ -77,6 +77,9 @@ func SetLogger(handler func(level LogLevel, message string)) {
 	})
 }
 
+// sngoLog is the callback the C library calls for each log line. It passes the line to the
+// installed logger.
+//
 //export sngoLog
 func sngoLog(level C.int, message *C.char) {
 	handler := logHandler.Load()

@@ -103,8 +103,12 @@ func cLookupMatches(data []byte, n *Notebook) bool {
 			return false
 		}
 	}
-	return c.err == nil && metadataMatches(raw.header, n.Header, conversionBudget(len(data))) && metadataMatches(raw.footer, n.Footer, conversionBudget(len(data)))
+	return c.err == nil && metadataMatches(raw.header, n.Header, conversionBudget(len(data))) &&
+		metadataMatches(raw.footer, n.Footer, conversionBudget(len(data)))
 }
+
+// metadataMatches reports whether the Go lookup of every key in m, plus one missing key, agrees with the C metadata
+// lookup in raw. Keys with an embedded NUL are skipped.
 func metadataMatches(raw C.sn_metadata, m Metadata, budget uint64) bool {
 	keys := []string{"missing-key"}
 	for _, e := range m.Entries {
@@ -205,6 +209,7 @@ func conversionBoundaryChecks() error {
 	return nil
 }
 
+// logInstallCount returns how many times the C log sink was installed.
 func logInstallCount() int32 { return int32(C.sngo_log_installs()) }
 
 // countDownwardAreas checks numeric geometry when the native host rounds down.
