@@ -61,15 +61,21 @@ var (
 	ErrLimit               = &Error{Status: StatusLimit}
 )
 
-// Error spells the status followed by its optional diagnostic.
+// Error spells the status followed by its optional diagnostic. A diagnostic
+// equal to the status phrase is left out, and a nil *Error reads
+// "snnote: <nil>".
 func (e *Error) Error() string {
 	if e == nil {
 		return "snnote: <nil>"
 	}
-	text := "snnote: " + e.Status.String()
-	if e.Message != "" {
+
+	status := e.Status.String()
+	text := "snnote: " + status
+
+	if e.Message != "" && e.Message != status {
 		text += ": " + e.Message
 	}
+
 	return text
 }
 
@@ -85,4 +91,11 @@ func errorOf(status C.sn_status, e *C.sn_error) error {
 		return nil
 	}
 	return &Error{Status: Status(status), Value: int64(e.value), Message: strings.TrimSuffix(C.GoString(&e.message[0]), ": "+Status(status).String())}
+}
+
+// errTooLarge answers a count or a length C states and a Go int cannot hold.
+// No Go value of that size can be allocated, so it is reported the way a
+// failed allocation is.
+func errTooLarge(what string) error {
+	return &Error{Status: StatusOutOfMemory, Message: what + " too large for a Go int"}
 }

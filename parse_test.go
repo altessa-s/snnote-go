@@ -150,7 +150,7 @@ func TestInputAndResultOwnership(t *testing.T) {
 }
 
 // TestErrorsMatchByStatus pins that errors.Is matches an Error by status, that its text has the
-// status and detail, and that nil and foreign errors do not match.
+// status and detail but never the status twice, and that nil and foreign errors do not match.
 func TestErrorsMatchByStatus(t *testing.T) {
 	for status := snnote.StatusInvalidArgument; status <= snnote.StatusLimit; status++ {
 		e := &snnote.Error{Status: status, Value: 17, Message: "detail"}
@@ -161,6 +161,12 @@ func TestErrorsMatchByStatus(t *testing.T) {
 		var nilError *snnote.Error
 		if e.Is(nilError) || nilError.Is(e) || nilError.Error() != "snnote: <nil>" || e.Is(errors.New(e.Error())) {
 			t.Fatal("incorrect nil or foreign error match")
+		}
+
+		// A message that repeats the status phrase is printed once.
+		repeated := &snnote.Error{Status: status, Message: status.String()}
+		if repeated.Error() != "snnote: "+status.String() {
+			t.Fatal(repeated)
 		}
 	}
 

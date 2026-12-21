@@ -95,16 +95,29 @@ func (c *converter) allocationLength(p unsafe.Pointer, count C.size_t, what stri
 	return n
 }
 
-// length converts a C size to an int, failing the conversion when it is past math.MaxInt.
+// length converts a C count to an int. A count too large for an int is kept as the converter's
+// error and the result is 0.
 func (c *converter) length(n C.size_t, what string) int {
 	if c.err != nil {
 		return 0
 	}
-	if uint64(n) > math.MaxInt {
-		c.err = &Error{Status: StatusOutOfMemory, Message: what + " too large for a Go int"}
-		return 0
+
+	v, err := goLength(n, what)
+	if err != nil {
+		c.err = err
 	}
-	return int(n)
+
+	return v
+}
+
+// goLength converts a C count or length to a Go int, refusing one past
+// math.MaxInt.
+func goLength(n C.size_t, what string) (int, error) {
+	if uint64(n) > math.MaxInt {
+		return 0, errTooLarge(what)
+	}
+
+	return int(n), nil
 }
 
 // arrayLength validates a C pointer/count pair without inspecting its memory.
