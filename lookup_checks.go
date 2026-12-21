@@ -4,6 +4,13 @@
 // Use of this source code is governed by an MIT-style license that can be
 // found in the LICENSE file.
 
+// This file holds C helpers that only tests use: they compare the Go model
+// with what the C parser reads, and drive C paths, such as a parse under
+// another rounding mode, that a test cannot reach through the public API.
+// They live outside a _test.go file because Go does not allow import "C" in
+// test files, and the snnote_test build tag keeps them out of every build
+// that does not ask for it, so a consumer never compiles them.
+
 package snnote
 
 /*
