@@ -64,15 +64,30 @@ func (v Equipment) Sheet() Size {
 }
 
 // LegacyPalette returns the palette used before format suffix 15.
-func LegacyPalette() Palette { var c converter; return c.palette(C.sn_palette_legacy()) }
+func LegacyPalette() Palette { return constantPalette(C.sn_palette_legacy()) }
 
 // CurrentPalette returns the palette used from format suffix 15 onward.
-func CurrentPalette() Palette { var c converter; return c.palette(C.sn_palette_current()) }
+func CurrentPalette() Palette { return constantPalette(C.sn_palette_current()) }
 
 // PaletteForFormat selects by the format version modulo 10000.
 func PaletteForFormat(version int64) Palette {
+	return constantPalette(C.sn_palette_for_format(C.int64_t(version)))
+}
+
+// constantPalette converts one of the C library's fixed palettes. Inks are
+// plain values that are never charged to the conversion budget, so the
+// conversion cannot fail, which is why the palette accessors return no error.
+// If a later change to the converter ever made it fail, constantPalette
+// panics rather than hand back a palette whose failure nobody sees.
+func constantPalette(v C.sn_palette) Palette {
 	var c converter
-	return c.palette(C.sn_palette_for_format(C.int64_t(version)))
+
+	p := c.palette(v)
+	if c.err != nil {
+		panic("snnote: converting a fixed palette failed: " + c.err.Error())
+	}
+
+	return p
 }
 
 // Layer finds the first layer of the given identity; a nil page has none.
