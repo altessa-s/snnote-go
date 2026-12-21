@@ -161,6 +161,9 @@ helpers, which are excluded from consumer builds. Run `go vet -tags snnote_test 
 dirty checkouts unless `--allow-dirty` is explicitly supplied.
 `TestCLibDigest` recomputes the vendored tree digest during ordinary tests and
 rejects a stale `clib_digest.h`; re-vendor to update the sources and digest together.
+`.github/workflows/revendor.yml` does that daily: when snnote-lib has a release
+tag newer than `VERSION`, it vendors it, runs the tests and pushes the result to
+develop.
 
 The optional reference test builds the library's own `sndump` under `build/`,
 reading the sibling checkout without changing it. The Go dump is made entirely
