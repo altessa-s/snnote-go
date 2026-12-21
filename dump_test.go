@@ -469,10 +469,16 @@ func TestCanonicalDumps(t *testing.T) {
 			cc = "cc"
 		}
 
+		// The composition helpers moved from tests/ to tools/; accept either.
+		composition := filepath.Join(source, "tools")
+		if _, err := os.Stat(filepath.Join(composition, "sn_composition.c")); err != nil {
+			composition = filepath.Join(source, "tests")
+		}
+
 		args := []string{
 			"-std=c2x", "-O2",
-			"-I" + filepath.Join(source, "include"), "-I" + filepath.Join(source, "src"), "-I" + filepath.Join(source, "tests"),
-			filepath.Join(source, "tools/sndump.c"), filepath.Join(source, "tests/sn_composition.c"),
+			"-I" + filepath.Join(source, "include"), "-I" + filepath.Join(source, "src"), "-I" + composition,
+			filepath.Join(source, "tools/sndump.c"), filepath.Join(composition, "sn_composition.c"),
 		}
 
 		sources, err := filepath.Glob(filepath.Join(source, "src/*.c"))
