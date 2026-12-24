@@ -210,8 +210,15 @@ cp -R "$source_dir/tests/fixtures/samples" "$source_dir/tests/fixtures/supernote
 # The samples are one directory closer to the module licence here.
 sed 's|(../../../LICENSE)|(../../LICENSE)|g' "$source_dir/tests/fixtures/samples/README.md" > "$fixtures/samples/README.md"
 
-"${CC:-cc}" -std=c2x -O2 -I"$source_dir/include" -I"$source_dir/src" -I"$source_dir/tests" \
-    "$source_dir/tools/sndump.c" "$source_dir/tests/sn_composition.c" "$source_dir"/src/*.c -lm -o "$staging/sndump"
+# The composition helpers moved from tests/ to tools/; accept either.
+composition_dir="$source_dir/tools"
+
+if [ ! -f "$composition_dir/sn_composition.c" ]; then
+    composition_dir="$source_dir/tests"
+fi
+
+"${CC:-cc}" -std=c2x -O2 -I"$source_dir/include" -I"$source_dir/src" -I"$composition_dir" \
+    "$source_dir/tools/sndump.c" "$composition_dir/sn_composition.c" "$source_dir"/src/*.c -lm -o "$staging/sndump"
 
 (
     cd "$staging/new"

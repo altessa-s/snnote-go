@@ -7,8 +7,9 @@
 package snnote_test
 
 import (
-	"github.com/altessa-s/snnote-go"
 	"testing"
+
+	"github.com/altessa-s/snnote-go"
 )
 
 // The C library keeps every sink it is given, so the sink is installed once
@@ -19,12 +20,16 @@ func TestTheSinkIsInstalledOnce(t *testing.T) {
 		snnote.SetLogger(seen.log)
 		snnote.SetLogger(nil)
 	}
+
 	if got := snnote.LogInstalls(); got != 1 {
 		t.Errorf("installed %d times, want 1", got)
 	}
+
 	snnote.SetLogger(seen.log)
 	defer snnote.SetLogger(nil)
+
 	parse(t, damaged())
+
 	if seen.count() == 0 {
 		t.Errorf("the logger set after the cycles hears nothing")
 	}

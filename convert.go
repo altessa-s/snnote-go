@@ -11,6 +11,7 @@ import "C"
 
 import "unsafe"
 
+// point converts a C point to a Point.
 func (c *converter) point(v C.sn_point) Point {
 	out := Point{}
 	out.X = float64(v.x)
@@ -18,6 +19,7 @@ func (c *converter) point(v C.sn_point) Point {
 	return out
 }
 
+// size converts a C size to a Size.
 func (c *converter) size(v C.sn_size) Size {
 	out := Size{}
 	out.Width = float64(v.width)
@@ -25,6 +27,7 @@ func (c *converter) size(v C.sn_size) Size {
 	return out
 }
 
+// rect converts a C rectangle to a Rect, or nil when it is null or the budget is spent.
 func (c *converter) rect(v C.sn_rect) *Rect {
 	if bool(v.is_null) || !c.charge(1, unsafe.Sizeof(Rect{})) {
 		return nil
@@ -37,6 +40,7 @@ func (c *converter) rect(v C.sn_rect) *Rect {
 	return out
 }
 
+// metadataEntry converts a C metadata entry to a MetadataEntry. Both strings are required.
 func (c *converter) metadataEntry(v C.sn_metadata_entry) MetadataEntry {
 	out := MetadataEntry{}
 	out.Key = c.requiredString(v.key, "MetadataEntry.Key")
@@ -44,6 +48,7 @@ func (c *converter) metadataEntry(v C.sn_metadata_entry) MetadataEntry {
 	return out
 }
 
+// metadata converts a C metadata list to a Metadata value.
 func (c *converter) metadata(v C.sn_metadata) Metadata {
 	out := Metadata{}
 	if n := c.allocationLength(unsafe.Pointer(v.entries), v.count, "count", unsafe.Sizeof(out.Entries[0])); n > 0 {
@@ -58,6 +63,7 @@ func (c *converter) metadata(v C.sn_metadata) Metadata {
 	return out
 }
 
+// bitmap converts a C bitmap to a Bitmap, copying its name and bytes.
 func (c *converter) bitmap(v C.sn_bitmap) Bitmap {
 	out := Bitmap{}
 	out.Encoding = Encoding(v.encoding)
@@ -66,6 +72,8 @@ func (c *converter) bitmap(v C.sn_bitmap) Bitmap {
 	return out
 }
 
+// optionalBitmap converts a C bitmap pointer to a Bitmap pointer, or nil when it is null or the
+// budget is spent.
 func (c *converter) optionalBitmap(v *C.sn_bitmap) *Bitmap {
 	if v == nil || !c.charge(1, unsafe.Sizeof(Bitmap{})) {
 		return nil
@@ -74,6 +82,7 @@ func (c *converter) optionalBitmap(v *C.sn_bitmap) *Bitmap {
 	return &value
 }
 
+// ink converts a C ink to an Ink.
 func (c *converter) ink(v C.sn_ink) Ink {
 	out := Ink{}
 	out.Gray = uint8(v.gray)
@@ -81,6 +90,7 @@ func (c *converter) ink(v C.sn_ink) Ink {
 	return out
 }
 
+// palette converts a C palette to a Palette.
 func (c *converter) palette(v C.sn_palette) Palette {
 	out := Palette{}
 	for i := range out.Inks {
@@ -89,6 +99,7 @@ func (c *converter) palette(v C.sn_palette) Palette {
 	return out
 }
 
+// layerInfo converts the C layer description to a LayerInfo.
 func (c *converter) layerInfo(v C.sn_layer_info) LayerInfo {
 	out := LayerInfo{}
 	out.LayerID = int64(v.layer_id)
@@ -100,6 +111,7 @@ func (c *converter) layerInfo(v C.sn_layer_info) LayerInfo {
 	return out
 }
 
+// layer converts a C layer to a Layer with its bitmap and optional info.
 func (c *converter) layer(v C.sn_layer) Layer {
 	out := Layer{}
 	out.Name = LayerName(v.name)
@@ -114,6 +126,7 @@ func (c *converter) layer(v C.sn_layer) Layer {
 	return out
 }
 
+// strokePoint converts a C stroke point to a StrokePoint.
 func (c *converter) strokePoint(v C.sn_stroke_point) StrokePoint {
 	out := StrokePoint{}
 	out.Position = c.point(v.position)
@@ -121,6 +134,7 @@ func (c *converter) strokePoint(v C.sn_stroke_point) StrokePoint {
 	return out
 }
 
+// contour converts a C contour to a Contour.
 func (c *converter) contour(v C.sn_contour) Contour {
 	out := Contour{}
 	if n := c.allocationLength(unsafe.Pointer(v.points), v.count, "count", unsafe.Sizeof(out.Points[0])); n > 0 {
@@ -135,6 +149,7 @@ func (c *converter) contour(v C.sn_contour) Contour {
 	return out
 }
 
+// attributes converts a C string array to a Go slice of strings, naming field in any error.
 func (c *converter) attributes(values *C.sn_string, count C.size_t, field string) []string {
 	n := c.allocationLength(unsafe.Pointer(values), count, "attribute_count", unsafe.Sizeof(""))
 	if n == 0 {
@@ -151,6 +166,7 @@ func (c *converter) attributes(values *C.sn_string, count C.size_t, field string
 	return out
 }
 
+// stroke converts a C stroke to a Stroke with its points, contours and attributes.
 func (c *converter) stroke(v C.sn_stroke) Stroke {
 	out := Stroke{}
 	out.ID = int32(v.id)
@@ -204,6 +220,7 @@ func (c *converter) stroke(v C.sn_stroke) Stroke {
 	return out
 }
 
+// textBox converts a C text box to a TextBox.
 func (c *converter) textBox(v C.sn_text_box) TextBox {
 	out := TextBox{}
 	out.ID = int32(v.id)
@@ -219,6 +236,7 @@ func (c *converter) textBox(v C.sn_text_box) TextBox {
 	return out
 }
 
+// word converts a C recognized word to a Word.
 func (c *converter) word(v C.sn_word) Word {
 	out := Word{}
 	out.Label = c.requiredString(v.label, "Word.Label")
@@ -226,6 +244,7 @@ func (c *converter) word(v C.sn_word) Word {
 	return out
 }
 
+// element converts a C recognition element to an Element with its words.
 func (c *converter) element(v C.sn_element) Element {
 	out := Element{}
 	out.Kind = c.requiredString(v.kind, "Element.Kind")
@@ -242,6 +261,7 @@ func (c *converter) element(v C.sn_element) Element {
 	return out
 }
 
+// recognition converts a C recognition result to a Recognition.
 func (c *converter) recognition(v C.sn_recognition) Recognition {
 	out := Recognition{}
 	if n := c.allocationLength(unsafe.Pointer(v.elements), v.element_count, "element_count", unsafe.Sizeof(out.Elements[0])); n > 0 {
@@ -257,43 +277,40 @@ func (c *converter) recognition(v C.sn_recognition) Recognition {
 	return out
 }
 
+// page converts a C page to a Page and everything it holds.
 func (c *converter) page(v C.sn_page) Page {
 	out := Page{}
+
+	var (
+		n        int
+		complete bool
+	)
+
 	out.Number = int64(v.number)
 	out.ID = c.string(v.id)
 	out.TemplateName = c.string(v.template_name)
 	out.Orientation = Orientation(v.orientation)
 	out.OrientationRaw = int64(v.orientation_raw)
 	out.Size = c.size(v.size)
-	if n := c.allocationLength(unsafe.Pointer(v.layers), v.layer_count, "layer_count", unsafe.Sizeof(out.Layers[0])); n > 0 {
-		out.Layers = make([]Layer, n)
-		for i, x := range unsafe.Slice(v.layers, n) {
-			if c.err != nil {
-				return out
-			}
-			out.Layers[i] = c.layer(x)
-		}
+	n = c.allocationLength(unsafe.Pointer(v.layers), v.layer_count, "layer_count", unsafe.Sizeof(out.Layers[0]))
+	if out.Layers, complete = convertSlice(c, v.layers, n, c.layer); !complete {
+		return out
 	}
-	if n := c.allocationLength(unsafe.Pointer(v.layer_info), v.layer_info_count, "layer_info_count", unsafe.Sizeof(out.LayerInfo[0])); n > 0 {
-		out.LayerInfo = make([]LayerInfo, n)
-		for i, x := range unsafe.Slice(v.layer_info, n) {
-			if c.err != nil {
-				return out
-			}
-			out.LayerInfo[i] = c.layerInfo(x)
-		}
+
+	n = c.allocationLength(unsafe.Pointer(v.layer_info), v.layer_info_count, "layer_info_count", unsafe.Sizeof(out.LayerInfo[0]))
+	if out.LayerInfo, complete = convertSlice(c, v.layer_info, n, c.layerInfo); !complete {
+		return out
 	}
-	if n := c.allocationLength(unsafe.Pointer(v.strokes), v.stroke_count, "stroke_count", unsafe.Sizeof(out.Strokes[0])); n > 0 {
-		out.Strokes = make([]Stroke, n)
-		for i, x := range unsafe.Slice(v.strokes, n) {
-			if c.err != nil {
-				return out
-			}
-			out.Strokes[i] = c.stroke(x)
-		}
+
+	n = c.allocationLength(unsafe.Pointer(v.strokes), v.stroke_count, "stroke_count", unsafe.Sizeof(out.Strokes[0]))
+	if out.Strokes, complete = convertSlice(c, v.strokes, n, c.stroke); !complete {
+		return out
 	}
+
 	out.SkippedStrokes = c.length(v.skipped_strokes, "skipped_strokes")
-	if n := c.allocationLength(unsafe.Pointer(v.drawn_strokes), v.drawn_stroke_count, "drawn_stroke_count", unsafe.Sizeof(out.DrawnStrokes[0])); n > 0 {
+
+	n = c.allocationLength(unsafe.Pointer(v.drawn_strokes), v.drawn_stroke_count, "drawn_stroke_count", unsafe.Sizeof(out.DrawnStrokes[0]))
+	if n > 0 {
 		out.DrawnStrokes = make([]*Stroke, n)
 		for i, x := range unsafe.Slice(v.drawn_strokes, n) {
 			if c.err != nil {
@@ -309,33 +326,27 @@ func (c *converter) page(v C.sn_page) Page {
 			out.DrawnStrokes[i] = &out.Strokes[index]
 		}
 	}
-	if n := c.allocationLength(unsafe.Pointer(v.text_boxes), v.text_box_count, "text_box_count", unsafe.Sizeof(out.TextBoxes[0])); n > 0 {
-		out.TextBoxes = make([]TextBox, n)
-		for i, x := range unsafe.Slice(v.text_boxes, n) {
-			if c.err != nil {
-				return out
-			}
-			out.TextBoxes[i] = c.textBox(x)
-		}
+
+	n = c.allocationLength(unsafe.Pointer(v.text_boxes), v.text_box_count, "text_box_count", unsafe.Sizeof(out.TextBoxes[0]))
+	if out.TextBoxes, complete = convertSlice(c, v.text_boxes, n, c.textBox); !complete {
+		return out
 	}
+
 	if v.recognition != nil && c.charge(1, unsafe.Sizeof(Recognition{})) {
 		value := c.recognition(*v.recognition)
 		out.Recognition = &value
 	}
 	out.RecognitionArchive = c.bytes(v.recognition_archive)
-	if n := c.allocationLength(unsafe.Pointer(v.disabled_areas), v.disabled_area_count, "disabled_area_count", unsafe.Sizeof(out.DisabledAreas[0])); n > 0 {
-		out.DisabledAreas = make([]*Rect, n)
-		for i, x := range unsafe.Slice(v.disabled_areas, n) {
-			if c.err != nil {
-				return out
-			}
-			out.DisabledAreas[i] = c.rect(x)
-		}
+	n = c.allocationLength(unsafe.Pointer(v.disabled_areas), v.disabled_area_count, "disabled_area_count", unsafe.Sizeof(out.DisabledAreas[0]))
+	if out.DisabledAreas, complete = convertSlice(c, v.disabled_areas, n, c.rect); !complete {
+		return out
 	}
+
 	out.Metadata = c.metadata(v.metadata)
 	return out
 }
 
+// title converts a C title to a Title.
 func (c *converter) title(v C.sn_title) Title {
 	out := Title{}
 	out.PageNumber = int64(v.page_number)
@@ -348,6 +359,7 @@ func (c *converter) title(v C.sn_title) Title {
 	return out
 }
 
+// keyword converts a C keyword to a Keyword.
 func (c *converter) keyword(v C.sn_keyword) Keyword {
 	out := Keyword{}
 	out.PageNumber = int64(v.page_number)
@@ -358,6 +370,7 @@ func (c *converter) keyword(v C.sn_keyword) Keyword {
 	return out
 }
 
+// link converts a C link to a Link.
 func (c *converter) link(v C.sn_link) Link {
 	out := Link{}
 	out.PageNumber = int64(v.page_number)
@@ -380,6 +393,7 @@ func (c *converter) link(v C.sn_link) Link {
 	return out
 }
 
+// highlight converts a C highlight to a Highlight.
 func (c *converter) highlight(v C.sn_highlight) Highlight {
 	out := Highlight{}
 	out.PageNumber = int64(v.page_number)
@@ -411,6 +425,7 @@ func (c *converter) highlight(v C.sn_highlight) Highlight {
 	return out
 }
 
+// template converts a C template to a Template.
 func (c *converter) template(v C.sn_template) Template {
 	out := Template{}
 	out.Name = c.requiredString(v.name, "Template.Name")
@@ -418,8 +433,15 @@ func (c *converter) template(v C.sn_template) Template {
 	return out
 }
 
+// notebook converts a C notebook to a Notebook and everything it holds.
 func (c *converter) notebook(v C.sn_notebook) Notebook {
 	out := Notebook{}
+
+	var (
+		n        int
+		complete bool
+	)
+
 	out.Palette = c.palette(v.palette)
 	out.Kind = Kind(v.kind)
 	out.FormatVersion = int64(v.format_version)
@@ -427,64 +449,62 @@ func (c *converter) notebook(v C.sn_notebook) Notebook {
 	out.EquipmentRaw = c.requiredString(v.equipment_raw, "Notebook.EquipmentRaw")
 	out.FileID = c.string(v.file_id)
 	out.Sheet = c.size(v.sheet)
-	if n := c.allocationLength(unsafe.Pointer(v.pages), v.page_count, "page_count", unsafe.Sizeof(out.Pages[0])); n > 0 {
-		out.Pages = make([]Page, n)
-		for i, x := range unsafe.Slice(v.pages, n) {
-			if c.err != nil {
-				return out
-			}
-			out.Pages[i] = c.page(x)
-		}
+	n = c.allocationLength(unsafe.Pointer(v.pages), v.page_count, "page_count", unsafe.Sizeof(out.Pages[0]))
+	if out.Pages, complete = convertSlice(c, v.pages, n, c.page); !complete {
+		return out
 	}
+
 	out.SkippedPages = c.length(v.skipped_pages, "skipped_pages")
-	if n := c.allocationLength(unsafe.Pointer(v.titles), v.title_count, "title_count", unsafe.Sizeof(out.Titles[0])); n > 0 {
-		out.Titles = make([]Title, n)
-		for i, x := range unsafe.Slice(v.titles, n) {
-			if c.err != nil {
-				return out
-			}
-			out.Titles[i] = c.title(x)
-		}
+	n = c.allocationLength(unsafe.Pointer(v.titles), v.title_count, "title_count", unsafe.Sizeof(out.Titles[0]))
+	if out.Titles, complete = convertSlice(c, v.titles, n, c.title); !complete {
+		return out
 	}
-	if n := c.allocationLength(unsafe.Pointer(v.keywords), v.keyword_count, "keyword_count", unsafe.Sizeof(out.Keywords[0])); n > 0 {
-		out.Keywords = make([]Keyword, n)
-		for i, x := range unsafe.Slice(v.keywords, n) {
-			if c.err != nil {
-				return out
-			}
-			out.Keywords[i] = c.keyword(x)
-		}
+
+	n = c.allocationLength(unsafe.Pointer(v.keywords), v.keyword_count, "keyword_count", unsafe.Sizeof(out.Keywords[0]))
+	if out.Keywords, complete = convertSlice(c, v.keywords, n, c.keyword); !complete {
+		return out
 	}
-	if n := c.allocationLength(unsafe.Pointer(v.links), v.link_count, "link_count", unsafe.Sizeof(out.Links[0])); n > 0 {
-		out.Links = make([]Link, n)
-		for i, x := range unsafe.Slice(v.links, n) {
-			if c.err != nil {
-				return out
-			}
-			out.Links[i] = c.link(x)
-		}
+
+	n = c.allocationLength(unsafe.Pointer(v.links), v.link_count, "link_count", unsafe.Sizeof(out.Links[0]))
+	if out.Links, complete = convertSlice(c, v.links, n, c.link); !complete {
+		return out
 	}
-	if n := c.allocationLength(unsafe.Pointer(v.highlights), v.highlight_count, "highlight_count", unsafe.Sizeof(out.Highlights[0])); n > 0 {
-		out.Highlights = make([]Highlight, n)
-		for i, x := range unsafe.Slice(v.highlights, n) {
-			if c.err != nil {
-				return out
-			}
-			out.Highlights[i] = c.highlight(x)
-		}
+
+	n = c.allocationLength(unsafe.Pointer(v.highlights), v.highlight_count, "highlight_count", unsafe.Sizeof(out.Highlights[0]))
+	if out.Highlights, complete = convertSlice(c, v.highlights, n, c.highlight); !complete {
+		return out
 	}
-	if n := c.allocationLength(unsafe.Pointer(v.templates), v.template_count, "template_count", unsafe.Sizeof(out.Templates[0])); n > 0 {
-		out.Templates = make([]Template, n)
-		for i, x := range unsafe.Slice(v.templates, n) {
-			if c.err != nil {
-				return out
-			}
-			out.Templates[i] = c.template(x)
-		}
+
+	n = c.allocationLength(unsafe.Pointer(v.templates), v.template_count, "template_count", unsafe.Sizeof(out.Templates[0]))
+	if out.Templates, complete = convertSlice(c, v.templates, n, c.template); !complete {
+		return out
 	}
+
 	out.Cover = c.optionalBitmap(v.cover)
 	out.CoverType = int64(v.cover_type)
 	out.Header = c.metadata(v.header)
 	out.Footer = c.metadata(v.footer)
 	return out
+}
+
+// convertSlice converts the n C elements at p with convert into a new Go
+// slice, nil when n is 0. n comes from allocationLength, which has checked
+// and charged the count. complete is false when a conversion failed part of
+// the way: the elements from there on stay zero and the caller stops
+// converting, as it would on any other failure.
+func convertSlice[CElem, G any](c *converter, p *CElem, n int, convert func(CElem) G) (out []G, complete bool) {
+	if n <= 0 {
+		return nil, true
+	}
+
+	out = make([]G, n)
+	for i, x := range unsafe.Slice(p, n) {
+		if c.err != nil {
+			return out, false
+		}
+
+		out[i] = convert(x)
+	}
+
+	return out, true
 }

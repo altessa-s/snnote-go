@@ -4,6 +4,13 @@
 // Use of this source code is governed by an MIT-style license that can be
 // found in the LICENSE file.
 
+// This file holds C helpers that only tests use: they compare the Go model
+// with what the C parser reads, and drive C paths, such as a parse under
+// another rounding mode, that a test cannot reach through the public API.
+// They live outside a _test.go file because Go does not allow import "C" in
+// test files, and the snnote_test build tag keeps them out of every build
+// that does not ask for it, so a consumer never compiles them.
+
 package snnote
 
 /*
@@ -103,8 +110,12 @@ func cLookupMatches(data []byte, n *Notebook) bool {
 			return false
 		}
 	}
-	return c.err == nil && metadataMatches(raw.header, n.Header, conversionBudget(len(data))) && metadataMatches(raw.footer, n.Footer, conversionBudget(len(data)))
+	return c.err == nil && metadataMatches(raw.header, n.Header, conversionBudget(len(data))) &&
+		metadataMatches(raw.footer, n.Footer, conversionBudget(len(data)))
 }
+
+// metadataMatches reports whether the Go lookup of every key in m, plus one missing key, agrees with the C metadata
+// lookup in raw. Keys with an embedded NUL are skipped.
 func metadataMatches(raw C.sn_metadata, m Metadata, budget uint64) bool {
 	keys := []string{"missing-key"}
 	for _, e := range m.Entries {
@@ -205,6 +216,7 @@ func conversionBoundaryChecks() error {
 	return nil
 }
 
+// logInstallCount returns how many times the C log sink was installed.
 func logInstallCount() int32 { return int32(C.sngo_log_installs()) }
 
 // countDownwardAreas checks numeric geometry when the native host rounds down.
